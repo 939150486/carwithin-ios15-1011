@@ -1,0 +1,53 @@
+name: Build CarWithin 1.0.11 iOS 15
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s /Applications/Xcode_16.1.app
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          python3 Tools/generate_project.py
+
+      - name: Build unsigned arm64 IPA (iOS 15 target)
+        run: |
+          set -euo pipefail
+          xcodebuild -project TDSCarKit.xcodeproj -scheme TDSCarKit \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build/dd \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          mkdir -p Payload build/out
+          cp -R build/dd/Build/Products/Release-iphoneos/TDSCarKit.app Payload/
+          zip -qry build/out/CarWithin-1.0.11-ios15.ipa Payload
+          ls -lh build/out/CarWithin-1.0.11-ios15.ipa
+          shasum -a 256 build/out/CarWithin-1.0.11-ios15.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarWithin-1.0.11-ios15
+          path: build/out/CarWithin-1.0.11-ios15.ipa
+          if-no-files-found: error
+          retention-days: 30
