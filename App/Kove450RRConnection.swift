@@ -40,10 +40,9 @@ final class Kove450RRConnection: @unchecked Sendable {
         }
     }
 
-    private static let clockOrigin = ContinuousClock.now
+    // iOS 15 compatible monotonic clock (avoids iOS 16-only API).
     static var elapsed: TimeInterval {
-        let parts = clockOrigin.duration(to: .now).components
-        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+        return Double(DispatchTime.now().uptimeNanoseconds) / 1e9
     }
 
     private let condition = NSCondition()
