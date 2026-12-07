@@ -2,8 +2,6 @@ name: Build CarWithin 1.0.11 iOS 15
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
 
 jobs:
   build:
